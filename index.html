@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>من سيربح الأجر</title>
+<meta name="description" content="مسابقة ثقافية إسلامية: القرآن، السيرة، مكة، المدينة، ومناسك الحج والعمرة.">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+:root{--bg:#f4f8f4;--card:#fff;--ink:#1b2b20;--mut:#5f7266;--pri:#1e7a4d;--gold:#c8a43a;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a14;--card:#1a2a21;--ink:#eef5ef;--mut:#9db3a4}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;max-width:540px;margin:auto;background:var(--bg);color:var(--ink);
+     font-family:system-ui,"Segoe UI",Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+h1{margin:6px 0;text-align:center;color:var(--pri);font-size:26px}
+.sub{text-align:center;color:var(--mut);margin:0 0 14px;font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 5px #0002}
+button{font:inherit;border:0;border-radius:10px;padding:13px;width:100%;margin:6px 0;
+       background:var(--pri);color:#fff;font-size:17px;cursor:pointer}
+button.o{background:var(--card);color:var(--ink);border:2px solid var(--pri);text-align:right}
+button.ok{background:#1f9d55;color:#fff;border-color:#1f9d55}
+button.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+button.l{background:var(--gold);color:#222;width:auto;display:inline-block;padding:8px 14px;font-size:14px;margin:4px}
+button:disabled{opacity:.4;cursor:default}
+.bar{height:8px;background:#0002;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.row{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:10px}
+.big{font-size:20px;line-height:1.7;margin:0 0 12px}
+.hide{display:none}
+.c{text-align:center}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g button{margin:0;font-size:15px;padding:14px 8px}
+.who{text-align:center;color:var(--mut);font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+
+<h1>من سيربح الأجر</h1>
+<p class="sub">مسابقة ثقافية إسلامية · بدون جوائز، للعلم والمتعة</p>
+<p class="who" id="who"></p>
+
+<div id="home" class="card">
+  <p class="c" style="margin:0 0 10px;color:var(--mut)">اختر الباب:</p>
+  <div class="g" id="cats"></div>
+  <button id="mix" style="background:var(--gold);color:#222;margin-top:10px">مختلط من كل الأبواب</button>
+</div>
+
+<div id="game" class="card hide">
+  <div class="row"><span id="lv"></span><span id="sc"></span></div>
+  <div class="bar"><i id="pg" style="width:0"></i></div>
+  <p class="big" id="q"></p>
+  <div id="opts"></div>
+  <div class="c" style="margin-top:8px">
+    <button class="l" id="f">٥٠:٥٠</button>
+    <button class="l" id="s">تغيير السؤال</button>
+  </div>
+</div>
+
+<div id="end" class="card c hide">
+  <h2 id="et"></h2>
+  <p class="big" id="em"></p>
+  <button id="again">العب مرة أخرى</button>
+</div>
+
+<script>
+// أسئلة "من سيربح الأجر" — مجمّعة ومدمجة
+// الصيغة: { cat, q, options:[4], a }  حيث a = رقم الإجابة الصحيحة من 0
+// تنبيه: راجع كل سؤال مع شخص متخصص قبل النشر.
+window.QUIZ_CATEGORIES = [{"id": "quran", "name": "القرآن الكريم"}, {"id": "seerah", "name": "السيرة النبوية"}, {"id": "makkah", "name": "مكة المكرمة"}, {"id": "madinah", "name": "المدينة المنورة"}, {"id": "umrah", "name": "مناسك العمرة"}, {"id": "ihram", "name": "الإحرام والمواقيت"}, {"id": "hajj", "name": "مناسك الحج"}, {"id": "mashaeer", "name": "المشاعر المقدسة"}];
+window.QS = [
+  {"cat": "quran", "q": "كم عدد سور القرآن الكريم؟", "options": ["110", "112", "114", "116"], "a": 2},
+  {"cat": "quran", "q": "ما أطول سورة في القرآن الكريم؟", "options": ["آل عمران", "البقرة", "النساء", "المائدة"], "a": 1},
+  {"cat": "quran", "q": "ما أول سورة في ترتيب المصحف؟", "options": ["الفاتحة", "البقرة", "الإخلاص", "الناس"], "a": 0},
+  {"cat": "quran", "q": "ما السورة التي تُسمى قلب القرآن؟", "options": ["الكهف", "يس", "الملك", "الرحمن"], "a": 1},
+  {"cat": "quran", "q": "ما أقصر سورة في القرآن الكريم؟", "options": ["الإخلاص", "الكوثر", "الفلق", "الناس"], "a": 1},
+  {"cat": "quran", "q": "ما السورة التي لا تبدأ بالبسملة؟", "options": ["الأنفال", "التوبة", "يونس", "هود"], "a": 1},
+  {"cat": "quran", "q": "في أي سورة وردت آية الكرسي؟", "options": ["آل عمران", "البقرة", "النساء", "الأنعام"], "a": 1},
+  {"cat": "quran", "q": "ما السورة التي ورد في فضلها أنها تعدل ثلث القرآن؟", "options": ["الفاتحة", "الإخلاص", "الكافرون", "الفلق"], "a": 1},
+  {"cat": "seerah", "q": "في أي عام وُلد النبي ﷺ؟", "options": ["عام الفيل", "عام الحزن", "عام الفتح", "عام الوفود"], "a": 0},
+  {"cat": "seerah", "q": "ما اسم أم النبي ﷺ؟", "options": ["خديجة", "آمنة بنت وهب", "حليمة السعدية", "فاطمة"], "a": 1},
+  {"cat": "seerah", "q": "في أي غار نزل الوحي أول مرة؟", "options": ["غار ثور", "غار حراء", "غار أحد", "غار قباء"], "a": 1},
+  {"cat": "seerah", "q": "من أول من آمن بالنبي ﷺ من النساء؟", "options": ["عائشة", "خديجة بنت خويلد", "حفصة", "فاطمة"], "a": 1},
+  {"cat": "seerah", "q": "من صاحب النبي ﷺ في رحلة الهجرة؟", "options": ["عمر بن الخطاب", "أبو بكر الصديق", "علي بن أبي طالب", "عثمان بن عفان"], "a": 1},
+  {"cat": "seerah", "q": "ما أول غزوة كبرى بين المسلمين وقريش؟", "options": ["أحد", "بدر", "الخندق", "حنين"], "a": 1},
+  {"cat": "seerah", "q": "في أي سنة هجرية كان فتح مكة؟", "options": ["السادسة", "السابعة", "الثامنة", "العاشرة"], "a": 2},
+  {"cat": "seerah", "q": "كم كان عمر النبي ﷺ عند وفاته؟", "options": ["60 سنة", "63 سنة", "65 سنة", "70 سنة"], "a": 1},
+  {"cat": "makkah", "q": "ما اسم البئر المعروف في المسجد الحرام؟", "options": ["زمزم", "رومة", "بئر حاء", "بئر بضاعة"], "a": 0},
+  {"cat": "makkah", "q": "من رفع قواعد الكعبة؟", "options": ["نوح وهود", "إبراهيم وإسماعيل", "موسى وهارون", "داود وسليمان"], "a": 1},
+  {"cat": "makkah", "q": "أين يقف الحجاج في اليوم التاسع من ذي الحجة؟", "options": ["منى", "مزدلفة", "عرفة", "التنعيم"], "a": 2},
+  {"cat": "makkah", "q": "كم عدد أشواط الطواف حول الكعبة؟", "options": ["3", "5", "7", "9"], "a": 2},
+  {"cat": "makkah", "q": "من أي حجر يبدأ الطواف؟", "options": ["الحجر الأسود", "مقام إبراهيم", "الحطيم", "الملتزم"], "a": 0},
+  {"cat": "makkah", "q": "بين أي جبلين يكون السعي؟", "options": ["أحد وثور", "الصفا والمروة", "حراء وعرفات", "النور وثبير"], "a": 1},
+  {"cat": "makkah", "q": "ما اسم الجبل الذي فيه غار حراء؟", "options": ["جبل ثور", "جبل النور", "جبل أحد", "جبل عرفات"], "a": 1},
+  {"cat": "makkah", "q": "أين يبيت الحجاج ليلة العاشر من ذي الحجة؟", "options": ["منى", "عرفة", "مزدلفة", "التنعيم"], "a": 2},
+  {"cat": "madinah", "q": "ما اسم المدينة المنورة قبل الإسلام؟", "options": ["يثرب", "بكة", "الطائف", "تبوك"], "a": 0},
+  {"cat": "madinah", "q": "ما أول مسجد بُني في الإسلام؟", "options": ["مسجد قباء", "المسجد النبوي", "المسجد الأقصى", "مسجد القبلتين"], "a": 0},
+  {"cat": "madinah", "q": "أين دُفن النبي ﷺ؟", "options": ["المسجد الحرام", "المسجد النبوي (حجرة عائشة)", "مسجد قباء", "البقيع"], "a": 1},
+  {"cat": "madinah", "q": "أين وقعت غزوة أحد؟", "options": ["قرب مكة", "قرب المدينة", "قرب الطائف", "قرب خيبر"], "a": 1},
+  {"cat": "madinah", "q": "في أي غزوة حُفر الخندق حول المدينة؟", "options": ["بدر", "الأحزاب", "حنين", "تبوك"], "a": 1},
+  {"cat": "madinah", "q": "ما البقيع في المدينة المنورة؟", "options": ["سوق", "مقبرة", "جبل", "بئر"], "a": 1},
+  {"cat": "madinah", "q": "من أول مؤذن في الإسلام؟", "options": ["بلال بن رباح", "أبو هريرة", "عمر بن الخطاب", "أنس بن مالك"], "a": 0},
+  {"cat": "madinah", "q": "ماذا سُمّي أهل المدينة الذين نصروا النبي ﷺ؟", "options": ["المهاجرين", "الأنصار", "التابعين", "الأحبار"], "a": 1},
+  {"cat": "umrah", "q": "كم عدد خطوات العمرة الأساسية؟", "options": ["خطوتان", "ثلاث خطوات", "أربع خطوات", "خمس خطوات"], "a": 2},
+  {"cat": "umrah", "q": "ما ترتيب مناسك العمرة؟", "options": ["الطواف ثم الإحرام ثم السعي ثم الحلق", "الإحرام ثم الطواف ثم السعي ثم الحلق أو التقصير", "السعي ثم الطواف ثم الإحرام", "الإحرام ثم السعي ثم الطواف"], "a": 1},
+  {"cat": "umrah", "q": "من أين يبدأ الطواف وينتهي؟", "options": ["من مقام إبراهيم", "من الحجر الأسود", "من باب السلام", "من الملتزم"], "a": 1},
+  {"cat": "umrah", "q": "في أي اتجاه يكون الطواف حول الكعبة؟", "options": ["مع عقارب الساعة", "عكس عقارب الساعة والكعبة عن يسارك", "عكس عقارب الساعة والكعبة عن يمينك", "لا يشترط اتجاه"], "a": 1},
+  {"cat": "umrah", "q": "كم عدد أشواط السعي بين الصفا والمروة؟", "options": ["أربعة أشواط", "خمسة أشواط", "سبعة أشواط", "عشرة أشواط"], "a": 2},
+  {"cat": "umrah", "q": "من أين يبدأ السعي وأين ينتهي؟", "options": ["يبدأ من المروة وينتهي عند الصفا", "يبدأ من الصفا وينتهي عند المروة", "يبدأ من الحجر الأسود", "يبدأ من مقام إبراهيم"], "a": 1},
+  {"cat": "umrah", "q": "ماذا تفعل المرأة في الحلق أو التقصير؟", "options": ["تحلق شعرها كله", "تقص من أطراف شعرها قدر 1 إلى 2 سم", "لا تقص شيئًا", "تقص 10 سم"], "a": 1},
+  {"cat": "umrah", "q": "متى يمكن أداء العمرة؟", "options": ["في شهر رمضان فقط", "في أشهر الحج فقط", "في أي وقت من السنة", "في ذي الحجة فقط"], "a": 2},
+  {"cat": "umrah", "q": "ما هو الاضطباع في الطواف؟", "options": ["كشف الكتف الأيمن للذكور", "كشف الكتف الأيسر للذكور", "الإسراع في الأشواط الثلاثة الأولى", "الصلاة ركعتين بعد الطواف"], "a": 0},
+  {"cat": "umrah", "q": "ما هو الرَّمَل؟", "options": ["كشف الكتف الأيمن", "إسراع الرجال في الأشواط الثلاثة الأولى من الطواف", "الهرولة بين العلمين الأخضرين", "الجمع بين الصلاتين"], "a": 1},
+  {"cat": "umrah", "q": "أين تُصلى ركعتا الطواف إن تيسر؟", "options": ["خلف مقام إبراهيم", "عند الصفا", "عند المروة", "في المسجد النبوي"], "a": 0},
+  {"cat": "umrah", "q": "من يهرول بين العلمين الأخضرين في السعي؟", "options": ["النساء", "الرجال", "الجميع", "لا أحد"], "a": 1},
+  {"cat": "umrah", "q": "هل تصريح العمرة عبر نسك مدفوع؟", "options": ["مدفوع", "مجاني", "نصف مدفوع", "يعتمد على الموسم"], "a": 1},
+  {"cat": "ihram", "q": "ما هو الإحرام؟", "options": ["ارتداء ملابس بيضاء فقط", "عقد نية الدخول في العبادة مقرونًا بالتلبية والتجرد من الزينة", "الطواف حول الكعبة", "الوقوف بعرفة"], "a": 1},
+  {"cat": "ihram", "q": "ما ميقات أهل المدينة المنورة؟", "options": ["الجحفة", "ذو الحليفة (أبيار علي)", "قرن المنازل", "يلملم"], "a": 1},
+  {"cat": "ihram", "q": "ما ميقات أهل الشام ومصر والمغرب؟", "options": ["ذو الحليفة", "الجحفة", "ذات عرق", "يلملم"], "a": 1},
+  {"cat": "ihram", "q": "ما ميقات أهل نجد؟", "options": ["قرن المنازل (السيل)", "الجحفة", "يلملم", "ذو الحليفة"], "a": 0},
+  {"cat": "ihram", "q": "ما ميقات أهل اليمن؟", "options": ["ذات عرق", "قرن المنازل", "يلملم (السعدية)", "الجحفة"], "a": 2},
+  {"cat": "ihram", "q": "ما ميقات أهل العراق؟", "options": ["ذات عرق (الضريبة)", "يلملم", "الجحفة", "ذو الحليفة"], "a": 0},
+  {"cat": "ihram", "q": "ماذا يلبس الرجل في الإحرام؟", "options": ["أي ملابس بيضاء", "الإزار والرداء غير المخيطين", "ثوب مخيط أبيض", "ملابس عادية"], "a": 1},
+  {"cat": "ihram", "q": "ماذا تلبس المرأة في الإحرام؟", "options": ["ملابس ساترة خالية من الزينة", "إزار ورداء", "ملابس بيضاء مخيطة بشروط خاصة", "لا يوجد لباس محدد"], "a": 0},
+  {"cat": "ihram", "q": "أي مما يلي من محظورات الإحرام؟", "options": ["الأكل والشرب", "تقليم الأظافر وإزالة الشعر واستعمال الطيب", "النوم", "الكلام"], "a": 1},
+  {"cat": "ihram", "q": "أي مما يلي من محظورات الإحرام للنساء؟", "options": ["لبس النقاب والقفازين", "لبس الخاتم", "المشي", "الصلاة"], "a": 0},
+  {"cat": "ihram", "q": "أي مما يلي من محظورات الإحرام للرجال؟", "options": ["تغطية الرأس ولبس المخيط", "لبس النعال", "حمل الحقيبة", "استخدام المظلة"], "a": 0},
+  {"cat": "ihram", "q": "متى يحرم المسافر بالطائرة؟", "options": ["قبل السفر من بيته", "عند محاذاة الميقات", "بعد الوصول لمكة", "عند دخول الحرم"], "a": 1},
+  {"cat": "ihram", "q": "ما صيغة التلبية؟", "options": ["الله أكبر", "لبيك اللهم لبيك، لبيك لا شريك لك لبيك", "سبحان الله", "لا إله إلا الله"], "a": 1},
+  {"cat": "ihram", "q": "ماذا يسن قبل لبس الإحرام؟", "options": ["الاغتسال والتطهر", "الأكل", "النوم", "الصيام"], "a": 0},
+  {"cat": "hajj", "q": "الحج هو الركن رقم كم في الإسلام؟", "options": ["الثاني", "الثالث", "الرابع", "الخامس"], "a": 3},
+  {"cat": "hajj", "q": "الحج واجب على المسلم مرة في العمر بشرط أن يكون…", "options": ["غنيًا فقط", "بالغًا عاقلًا مستطيعًا", "شابًا", "متزوجًا"], "a": 1},
+  {"cat": "hajj", "q": "ما هو يوم التروية؟", "options": ["الثامن من ذي الحجة", "التاسع من ذي الحجة", "العاشر من ذي الحجة", "الثالث عشر من ذي الحجة"], "a": 0},
+  {"cat": "hajj", "q": "ما هو يوم عرفة؟", "options": ["الثامن من ذي الحجة", "التاسع من ذي الحجة", "العاشر من ذي الحجة", "الحادي عشر"], "a": 1},
+  {"cat": "hajj", "q": "ما هو يوم النحر؟", "options": ["الثامن من ذي الحجة", "التاسع من ذي الحجة", "العاشر من ذي الحجة", "الثاني عشر"], "a": 2},
+  {"cat": "hajj", "q": "أيام التشريق هي…", "options": ["من 8 إلى 10 من ذي الحجة", "من 11 إلى 13 من ذي الحجة", "من 1 إلى 3 من ذي الحجة", "أول أيام العيد فقط"], "a": 1},
+  {"cat": "hajj", "q": "أين يبيت الحاج يوم التروية؟", "options": ["عرفات", "مزدلفة", "منى", "المسجد الحرام"], "a": 2},
+  {"cat": "hajj", "q": "ما أول منسك للحاج عند دخول مكة؟", "options": ["طواف الإفاضة", "طواف القدوم", "طواف الوداع", "رمي الجمرات"], "a": 1},
+  {"cat": "hajj", "q": "متى يرمي الحاج جمرة العقبة؟", "options": ["في الثامن من ذي الحجة", "في العاشر من ذي الحجة بسبع حصيات", "في التاسع من ذي الحجة", "في الثالث عشر فقط"], "a": 1},
+  {"cat": "hajj", "q": "كم عدد الحصيات التي تُجمع في مزدلفة لرمي جمرة العقبة؟", "options": ["ثلاث حصيات", "خمس حصيات", "سبع حصيات", "عشر حصيات"], "a": 2},
+  {"cat": "hajj", "q": "ما ترتيب رمي الجمرات الثلاث في أيام التشريق؟", "options": ["الكبرى ثم الوسطى ثم الصغرى", "الصغرى ثم الوسطى ثم الكبرى", "الوسطى ثم الصغرى ثم الكبرى", "لا ترتيب بينها"], "a": 1},
+  {"cat": "hajj", "q": "متى يكون رمي الجمرات في أيام التشريق؟", "options": ["قبل الزوال", "بعد الزوال", "بعد المغرب", "أي وقت"], "a": 1},
+  {"cat": "hajj", "q": "ما هو طواف الوداع؟", "options": ["أول طواف عند دخول مكة", "طواف قبل مغادرة مكة", "طواف يوم النحر", "طواف بعد رمي الجمرات"], "a": 1},
+  {"cat": "hajj", "q": "متى ينفر الحاج المتعجل؟", "options": ["في الحادي عشر قبل الغروب", "في الثاني عشر قبل الغروب", "في الثالث عشر", "في العاشر"], "a": 1},
+  {"cat": "mashaeer", "q": "ماذا يُسمى يوم التروية أيضًا؟", "options": ["يوم النحر", "يوم النقلة", "يوم الحج الأكبر", "يوم الزينة"], "a": 1},
+  {"cat": "mashaeer", "q": "لماذا سُميت منى بهذا الاسم كما ورد في محتوى نسك؟", "options": ["لكثرة الماء فيها", "لأن جبريل قال لآدم: تمنَّ، فقال: أتمنى الجنة", "لأنها أول مشعر", "لأنها أقرب إلى عرفة"], "a": 1},
+  {"cat": "mashaeer", "q": "ما اسم المسجد الموجود في منى الذي يستوعب 45 ألف مصلٍّ؟", "options": ["مسجد نمرة", "مسجد الخيف", "مسجد المشعر الحرام", "مسجد البيعة"], "a": 1},
+  {"cat": "mashaeer", "q": "أين يقع مسجد نمرة وجبل الرحمة؟", "options": ["منى", "عرفات", "مزدلفة", "المدينة المنورة"], "a": 1},
+  {"cat": "mashaeer", "q": "ما اسم المسجد الذي يقع في مزدلفة وصلى فيه النبي ﷺ؟", "options": ["مسجد الخيف", "مسجد المشعر الحرام", "مسجد نمرة", "مسجد قباء"], "a": 1},
+  {"cat": "mashaeer", "q": "كم عدد طوابق جسر الجمرات؟", "options": ["ثلاثة", "أربعة", "خمسة", "سبعة"], "a": 2},
+  {"cat": "mashaeer", "q": "من رخّص لهم النبي ﷺ الدفع من مزدلفة إلى منى قبل الفجر؟", "options": ["الرجال الأقوياء", "النساء والمستضعفين وكبار السن والمرضى", "الشباب", "أهل مكة"], "a": 1},
+  {"cat": "mashaeer", "q": "إلى غروب شمس أي يوم يقف الحاج في عرفات؟", "options": ["الثامن", "التاسع", "العاشر", "الحادي عشر"], "a": 1},
+  {"cat": "mashaeer", "q": "أين يبيت الحجاج ليالي التشريق ويرمون الجمرات؟", "options": ["عرفات", "مزدلفة", "منى", "المسجد الحرام"], "a": 2},
+  {"cat": "madinah", "q": "المسجد النبوي هو المسجد رقم كم في القدسية في الإسلام؟", "options": ["الأول", "الثاني", "الثالث", "الرابع"], "a": 1},
+  {"cat": "madinah", "q": "أين تقع الروضة الشريفة؟", "options": ["بين بيت النبي ﷺ ومنبره", "خلف المسجد النبوي", "عند باب قباء", "داخل الحرم المكي"], "a": 0},
+  {"cat": "madinah", "q": "ماذا قال النبي ﷺ عن الروضة؟", "options": ["روضة من رياض الجنة", "أطهر بقعة في الأرض", "أول مسجد أسس", "باب من أبواب الجنة"], "a": 0},
+  {"cat": "madinah", "q": "كم مرة يمكن حجز زيارة الروضة سنويًا عبر الحجز الأساسي؟", "options": ["مرة واحدة في السنة", "مرتين", "ثلاث مرات", "بلا حد"], "a": 0},
+  {"cat": "madinah", "q": "ما هو المسار الفوري في زيارة الروضة؟", "options": ["مسار للنساء فقط", "مسار يتيح الزيارة المتكررة ومواعيد جديدة كل 20 دقيقة لمن هو قريب من المسجد النبوي", "مسار للطوارئ", "مسار للحجز السنوي"], "a": 1},
+  {"cat": "madinah", "q": "متى يبدأ تأكيد الحضور لزيارة الروضة ومتى ينتهي؟", "options": ["يبدأ 48 ساعة قبل الزيارة وينتهي ساعتين قبل الموعد", "يبدأ 24 ساعة قبل وينتهي ساعة قبل", "يبدأ 72 ساعة قبل وينتهي 4 ساعات قبل", "لا يوجد تأكيد"], "a": 0},
+  {"cat": "madinah", "q": "كم قبل الموعد يُطلب الحضور لزيارة الروضة؟", "options": ["10 دقائق", "30 دقيقة", "ساعة", "ساعتان"], "a": 1},
+  {"cat": "madinah", "q": "رمز الدخول للروضة (QR) يُستخدم…", "options": ["مرة واحدة فقط", "مرتين", "لمدة يوم كامل", "بلا حد"], "a": 0},
+  {"cat": "madinah", "q": "المدينة المنورة هي…", "options": ["مدينة رسول الله ﷺ وموطن المسجد النبوي", "موطن المسجد الحرام", "أول مشعر من المشاعر", "مدينة في العراق"], "a": 0},
+  {"cat": "madinah", "q": "مكة المكرمة هي…", "options": ["قبلة المسلمين وموطن المسجد الحرام والمشاعر المقدسة", "مدينة رسول الله", "موطن المسجد النبوي", "مدينة في اليمن"], "a": 0},
+];
+
+</script>
+<script>
+(function(){
+  var SANDBOX = true;               // خليها false على Mainnet
+  var PER_ROUND = 10;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+  var TITLES = ["مبتدئ","طالب علم","متمكّن","عالم صغير","فارس المعرفة"];
+
+  // ---- Pi ----
+  if (typeof Pi !== "undefined") {
+    try {
+      Pi.init({ version: "2.0", sandbox: SANDBOX });
+      Pi.authenticate(["username"], function(){}).then(function(a){
+        if (a && a.user && a.user.username) $("who").textContent = "أهلاً " + a.user.username;
+      }).catch(function(){});
+    } catch(e) { /* بره Pi Browser */ }
+  }
+
+  // ---- بيانات ----
+  var CATS = (window.QUIZ_CATEGORIES || []).slice();
+  var QS = window.QS || [];
+  if (!CATS.length) {
+    var seen = {};
+    QS.forEach(function(x){ if(!seen[x.cat]){ seen[x.cat]=1; CATS.push({id:x.cat,name:x.cat}); } });
+  }
+
+  var cat, pool, idx, total, score, lifelines, locked;
+
+  // ---- شاشة الأبواب ----
+  var catsBox = $("cats");
+  CATS.forEach(function(c){
+    var n = QS.filter(function(x){ return x.cat === c.id; }).length;
+    if (!n) return;
+    var b = document.createElement("button");
+    b.textContent = c.name;
+    b.onclick = function(){ start(c.id); };
+    catsBox.appendChild(b);
+  });
+  $("mix").onclick = function(){ start("mix"); };
+  $("again").onclick = function(){ $("end").classList.add("hide"); $("home").classList.remove("hide"); };
+
+  function bestKey(){ return "best_" + cat; }
+  function best(){ try { return +localStorage.getItem(bestKey()) || 0; } catch(e){ return 0; } }
+  function saveBest(){ try { if (score > best()) localStorage.setItem(bestKey(), score); } catch(e){} }
+
+  function start(c){
+    cat = c;
+    pool = shuffle(QS.filter(function(x){ return c === "mix" || x.cat === c; }));
+    if (!pool.length) return;
+    total = Math.min(PER_ROUND, pool.length);
+    idx = 0; score = 0; lifelines = { fifty: 1, skip: 1 };
+    $("home").classList.add("hide");
+    $("end").classList.add("hide");
+    $("game").classList.remove("hide");
+    render();
+  }
+
+  function render(){
+    locked = false;
+    var cur = pool[idx];
+    var opts = shuffle(cur.options.map(function(t,i){ return { t: t, ok: i === cur.a }; }));
+
+    $("lv").textContent = "السؤال " + (idx+1) + " من " + total;
+    $("sc").textContent = "النقاط: " + score;
+    $("pg").style.width = (idx / total * 100) + "%";
+    $("q").textContent = cur.q;
+
+    var box = $("opts");
+    box.innerHTML = "";
+    opts.forEach(function(o){
+      var b = document.createElement("button");
+      b.className = "o";
+      b.textContent = o.t;
+      b.dataset.ok = o.ok ? "1" : "0";
+      b.onclick = function(){ pick(b); };
+      box.appendChild(b);
+    });
+
+    $("f").disabled = !lifelines.fifty;
+    $("s").disabled = !lifelines.skip || pool.length <= total;
+  }
+
+  function pick(btn){
+    if (locked) return;
+    locked = true;
+    var good = btn.dataset.ok === "1";
+    Array.prototype.forEach.call(document.querySelectorAll("#opts button"), function(x){
+      if (x.dataset.ok === "1") x.classList.add("ok");
+    });
+    if (good) score++; else btn.classList.add("no");
+    setTimeout(function(){
+      if (!good || idx + 1 >= total) finish(good);
+      else { idx++; render(); }
+    }, 1100);
+  }
+
+  $("f").onclick = function(){
+    if (locked || !lifelines.fifty) return;
+    lifelines.fifty = 0;
+    $("f").disabled = true;
+    var wrong = Array.prototype.filter.call(document.querySelectorAll("#opts button"), function(x){ return x.dataset.ok === "0"; });
+    shuffle(wrong).slice(0, 2).forEach(function(x){ x.disabled = true; x.style.visibility = "hidden"; });
+  };
+
+  $("s").onclick = function(){
+    if (locked || !lifelines.skip || pool.length <= total) return;
+    lifelines.skip = 0;
+    pool[idx] = pool[pool.length - 1];
+    pool = pool.slice(0, pool.length - 1);
+    render();
+  };
+
+  function finish(won){
+    saveBest();
+    $("game").classList.add("hide");
+    $("end").classList.remove("hide");
+    $("et").textContent = (won && score === total) ? "ما شاء الله! أتممت كل الأسئلة" : "انتهت الجولة";
+    $("em").textContent = "نقاطك: " + score + " من " + total +
+      " · لقبك: " + TITLES[Math.min(4, Math.floor(score / total * 4.99))] +
+      " · أفضل نتيجة: " + best();
+  }
+})();
+</script>
+</body>
+</html>
