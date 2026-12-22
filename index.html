@@ -177,7 +177,7 @@ window.QS = [
   if (typeof Pi !== "undefined") {
     try {
       Pi.init({ version: "2.0", sandbox: SANDBOX });
-      Pi.authenticate(["username"], function(){}).then(function(a){
+      Pi.authenticate(["username","payments"], function(){}).then(function(a){
         if (a && a.user && a.user.username) $("who").textContent = "أهلاً " + a.user.username;
       }).catch(function(){});
     } catch(e) { /* بره Pi Browser */ }
