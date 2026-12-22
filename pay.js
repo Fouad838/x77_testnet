@@ -108,7 +108,7 @@
     }
     btn.disabled = true;
     setStatus(status, "بنتحقق من حسابك...");
-    Pi.authenticate(,["username","payments","wallet_address"] function () {})
+    Pi.authenticate(["username","payments","wallet_address"], function(){}).then(function(a){
       .then(function (auth) {
         setStatus(status, "جاري إرسال المكافأة...");
         return api({ action: "reward", accessToken: auth.accessToken });
